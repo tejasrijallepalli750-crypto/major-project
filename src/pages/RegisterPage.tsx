@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Lock, Mail, User, Phone, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BackButton } from '../components/BackButton';
+import { AppRole } from '../utils/appRouting';
 
 interface RegisterPageProps {
-  onNavigate: (view: string) => void;
+  onNavigate: (view: string, param?: string, authenticatedRole?: AppRole) => void;
 }
 
 export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
@@ -38,7 +39,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
     setIsSubmitting(true);
     try {
       await register({ name, email, password, phone: phone.trim() ? phone.replace(/\D/g, '').slice(0, 10) : '' });
-      onNavigate('catalog');
+      onNavigate('home', undefined, 'customer');
     } catch (err: any) {
       setErrorMessage(err.message || 'Registration failed.');
     } finally {

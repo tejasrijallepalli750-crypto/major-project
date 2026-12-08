@@ -3,6 +3,7 @@ import { Heart, Menu, ShoppingBag, Shield, User as UserIcon, X } from 'lucide-re
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
+import { getPostLogoutView } from '../utils/appRouting';
 
 interface NavbarProps {
   currentView: string;
@@ -104,7 +105,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
                   <button onClick={() => navigate('orders')} className="w-full px-4 py-2 text-left text-xs text-slate-700 hover:bg-slate-50">Orders &amp; invoices</button>
                   {isAdmin && <button onClick={() => navigate('admin')} className="w-full px-4 py-2 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Store administration</button>}
                   <div className="my-1 border-t border-slate-100" />
-                  <button onClick={() => { logout(); navigate('home'); }} className="w-full px-4 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50">Sign out</button>
+                  <button onClick={() => { logout(); navigate(getPostLogoutView()); }} className="w-full px-4 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50">Sign out</button>
                 </div>
               )}
             </div>

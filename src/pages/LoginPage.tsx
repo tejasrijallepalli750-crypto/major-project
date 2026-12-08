@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { AlertCircle, ArrowRight, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BackButton } from '../components/BackButton';
+import { AppRole, getPostLoginView } from '../utils/appRouting';
 
 interface LoginPageProps {
-  onNavigate: (view: string) => void;
+  onNavigate: (view: string, param?: string, authenticatedRole?: AppRole) => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
@@ -20,7 +21,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
     setIsSubmitting(true);
     try {
       const authenticatedUser = await login(email, password);
-      onNavigate(authenticatedUser.role === 'admin' ? 'admin' : 'home');
+      onNavigate(getPostLoginView(authenticatedUser.role), undefined, authenticatedUser.role);
     } catch (error: unknown) {
       setErrorMessage(error instanceof Error ? error.message : 'We could not sign you in.');
     } finally {

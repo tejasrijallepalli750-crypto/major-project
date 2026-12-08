@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -19,97 +19,143 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import { WishlistPage } from './pages/WishlistPage';
 import { AboSampleCatalogPage } from './pages/AboSampleCatalogPage';
 import { Order } from './types';
+import { useAuth } from './context/AuthContext';
+import {
+  AppRole,
+  AppView,
+  getAuthorizedView,
+  getPathForView,
+  isAppView,
+  resolveAppRoute,
+} from './utils/appRouting';
 
-export default function App() {
-  const [currentView, setCurrentView] = useState<string>('home');
-  const [selectedProductId, setSelectedProductId] = useState<string>('');
+const Application: React.FC = () => {
+  const { user, isLoading } = useAuth();
+  const [initialRoute] = useState(() => resolveAppRoute(window.location.pathname));
+  const [currentView, setCurrentView] = useState<AppView>(initialRoute.view);
+  const [selectedProductId, setSelectedProductId] = useState<string>(initialRoute.productId || '');
+  const [pendingRole, setPendingRole] = useState<AppRole | null>(null);
   const [catalogCategory, setCatalogCategory] = useState('All');
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
-  const handleNavigate = (view: string, param?: string) => {
-    if (view === 'product-detail' && param) {
+  const role = user?.role || pendingRole;
+  const visibleView = isLoading ? null : getAuthorizedView(currentView, role);
+
+  const handleNavigate = (view: string, param?: string, authenticatedRole?: AppRole) => {
+    const requestedView = isAppView(view) ? view : 'login';
+    if (authenticatedRole) setPendingRole(authenticatedRole);
+    const nextView = getAuthorizedView(requestedView, role || authenticatedRole || null);
+    if (requestedView === 'product-detail' && param) {
       setSelectedProductId(param);
     }
-    if (view === 'catalog') {
+    if (requestedView === 'catalog') {
       setCatalogCategory(param || 'All');
     }
-    setCurrentView(view);
+    setCurrentView(nextView);
+    window.history.pushState({}, '', getPathForView(nextView, nextView === requestedView ? param : undefined));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const route = resolveAppRoute(window.location.pathname);
+      setCurrentView(route.view);
+      if (route.productId) setSelectedProductId(route.productId);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (user) setPendingRole(null);
+  }, [user]);
+
+  useEffect(() => {
+    if (visibleView && visibleView !== currentView) {
+      setCurrentView(visibleView);
+      window.history.replaceState({}, '', getPathForView(visibleView));
+    }
+  }, [currentView, visibleView]);
 
   const handleOrderSuccess = (order: Order) => {
     setConfirmedOrder(order);
-    setCurrentView('order-confirmation');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    handleNavigate('order-confirmation');
   };
 
   return (
-    <AuthProvider>
-      <CartProvider>
-        <WishlistProvider>
-          <div className="min-h-screen flex flex-col bg-[#fffdf8] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
-          {/* Universal Top Bar */}
-          <Navbar currentView={currentView} onNavigate={handleNavigate} />
+    <div className="min-h-screen flex flex-col bg-[#fffdf8] text-slate-900 font-sans selection:bg-slate-900 selection:text-white">
+      {visibleView && user && (
+        <>
+          <Navbar currentView={visibleView} onNavigate={handleNavigate} />
 
-          {/* Slide-over Cart Drawer */}
           <CartDrawer
             onCheckout={() => handleNavigate('checkout')}
             onExplore={() => handleNavigate('catalog')}
           />
+        </>
+      )}
 
-          {/* Main View Router */}
-          <main className="flex-1">
-            {currentView === 'home' && <HomePage onNavigate={handleNavigate} />}
+      <main className="flex-1">
+        {visibleView === null && <div className="min-h-screen" aria-busy="true" />}
 
-            {currentView === 'catalog' && (
-              <CatalogPage
-                initialCategory={catalogCategory}
-                onNavigate={handleNavigate}
-                onSelectProduct={(id) => handleNavigate('product-detail', id)}
-              />
-            )}
+        {visibleView === 'home' && <HomePage onNavigate={handleNavigate} />}
 
-            {currentView === 'abo-sample' && <AboSampleCatalogPage />}
+        {visibleView === 'catalog' && (
+          <CatalogPage
+            initialCategory={catalogCategory}
+            onNavigate={handleNavigate}
+            onSelectProduct={(id) => handleNavigate('product-detail', id)}
+          />
+        )}
 
-            {currentView === 'product-detail' && (
-              <ProductDetailPage
-                productId={selectedProductId}
-                onBack={() => handleNavigate('catalog')}
-                onCheckout={() => handleNavigate('checkout')}
-                onSelectProduct={(id) => handleNavigate('product-detail', id)}
-              />
-            )}
+        {visibleView === 'abo-sample' && <AboSampleCatalogPage />}
 
-            {currentView === 'cart' && <CartPage onNavigate={handleNavigate} />}
+        {visibleView === 'product-detail' && (
+          <ProductDetailPage
+            productId={selectedProductId}
+            onBack={() => handleNavigate('catalog')}
+            onCheckout={() => handleNavigate('checkout')}
+            onSelectProduct={(id) => handleNavigate('product-detail', id)}
+          />
+        )}
 
-            {currentView === 'wishlist' && <WishlistPage onNavigate={handleNavigate} />}
+        {visibleView === 'cart' && <CartPage onNavigate={handleNavigate} />}
 
-            {currentView === 'checkout' && (
-              <CheckoutPage
-                onNavigate={handleNavigate}
-                onOrderSuccess={handleOrderSuccess}
-              />
-            )}
+        {visibleView === 'wishlist' && <WishlistPage onNavigate={handleNavigate} />}
 
-            {currentView === 'order-confirmation' && confirmedOrder && (
-              <OrderConfirmationPage order={confirmedOrder} onNavigate={handleNavigate} />
-            )}
+        {visibleView === 'checkout' && (
+          <CheckoutPage
+            onNavigate={handleNavigate}
+            onOrderSuccess={handleOrderSuccess}
+          />
+        )}
 
-            {currentView === 'orders' && <OrderHistoryPage onNavigate={handleNavigate} />}
+        {visibleView === 'order-confirmation' && confirmedOrder && (
+          <OrderConfirmationPage order={confirmedOrder} onNavigate={handleNavigate} />
+        )}
 
-            {currentView === 'login' && <LoginPage onNavigate={handleNavigate} />}
+        {visibleView === 'orders' && <OrderHistoryPage onNavigate={handleNavigate} />}
 
-            {currentView === 'register' && <RegisterPage onNavigate={handleNavigate} />}
+        {visibleView === 'login' && <LoginPage onNavigate={handleNavigate} />}
 
-            {currentView === 'profile' && <ProfilePage onNavigate={handleNavigate} />}
+        {visibleView === 'register' && <RegisterPage onNavigate={handleNavigate} />}
 
-            {currentView === 'admin' && <AdminDashboard onNavigate={handleNavigate} />}
+        {visibleView === 'profile' && <ProfilePage onNavigate={handleNavigate} />}
 
-          </main>
+        {visibleView === 'admin' && <AdminDashboard onNavigate={handleNavigate} />}
+      </main>
 
-          {/* Quiet Universal Footer */}
-          <Footer onNavigate={handleNavigate} />
-          </div>
+      {visibleView && user && <Footer onNavigate={handleNavigate} />}
+    </div>
+  );
+};
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <CartProvider>
+        <WishlistProvider>
+          <Application />
         </WishlistProvider>
       </CartProvider>
     </AuthProvider>

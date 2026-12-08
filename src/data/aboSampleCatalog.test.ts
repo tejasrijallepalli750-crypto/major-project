@@ -80,9 +80,9 @@ test('ABO sample stays outside Olist, cart, checkout, and order flows', () => {
   assert.doesNotMatch(samplePage, /Amazon Berkeley Objects|Olist dataset|Representative category image|Sample only|Main image ID|Source listing/i);
 
   const app = fs.readFileSync(path.join(projectRoot, 'src/App.tsx'), 'utf8');
-  assert.match(app, /currentView === 'abo-sample' && <AboSampleCatalogPage \/>/);
-  assert.match(app, /currentView === 'catalog' && \(/);
-  assert.match(app, /currentView === 'checkout' && \(/);
+  assert.match(app, /visibleView === 'abo-sample' && <AboSampleCatalogPage \/>/);
+  assert.match(app, /visibleView === 'catalog' && \(/);
+  assert.match(app, /visibleView === 'checkout' && \(/);
 
   const orderRoutes = fs.readFileSync(path.join(projectRoot, 'server/routes/orderRoutes.ts'), 'utf8');
   assert.doesNotMatch(orderRoutes, /aboSampleProducts|AboSampleCatalogPage/);
