@@ -8,6 +8,9 @@ The application combines a responsive React frontend, a Node.js and Express back
 
 **GitHub Repository:** https://github.com/tejasrijallepalli750-crypto/major-project
 
+Admin login : admin@aura.store
+Admin password: admin@123456
+
 ---
 
 ## Table of Contents
